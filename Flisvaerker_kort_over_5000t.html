@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Danske flisvaerker over 5.000 tons (2024)</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{ --olive:#5C6B2A; --amber:#C8882A; --ink:#2b2b2b; }
+  html,body{margin:0;padding:0;height:100%;font-family:Calibri,'Segoe UI',Arial,sans-serif;color:var(--ink);}
+  #wrap{display:flex;flex-direction:column;height:100vh;}
+  header{background:var(--olive);color:#fff;padding:14px 22px;}
+  header h1{margin:0;font-family:Georgia,serif;font-size:20px;font-weight:700;}
+  header p{margin:4px 0 0;font-size:12px;opacity:.9;}
+  #map{flex:1;}
+  .legend{background:#fff;padding:12px 14px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.3);font-size:13px;line-height:1.5;}
+  .legend h4{margin:0 0 8px;font-family:Georgia,serif;color:var(--olive);font-size:14px;}
+  .legend .row{display:flex;align-items:center;gap:8px;margin:4px 0;}
+  .legend .dot{border-radius:50%;border:1.5px solid rgba(0,0,0,.35);display:inline-block;}
+  .leaflet-popup-content{font-size:13px;}
+  .leaflet-popup-content b{color:var(--olive);}
+  .src{font-size:11px;color:#666;margin-top:8px;border-top:1px solid #eee;padding-top:6px;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>Danske vaerker med flisforbrug over 5.000 tons &mdash; 2024</h1>
+    <p>105 vaerker. Kilde: Energistyrelsens Energiproducenttaelling 2024 (skovflis). Tons omregnet fra TJ ved 9,5 GJ/ton. Placering = postnummer-centroide.</p>
+  </header>
+  <div id="map"></div>
+</div>
+<script>
+const PLANTS = [{"navn": "Hofor Energiproduktion A/S", "by": "København S", "tons": 908653, "lat": 55.64833, "lon": 12.58192}, {"navn": "Ørsted Bioenergy & Thermal Power A/S", "by": "Fredericia", "tons": 478435, "lat": 55.57352, "lon": 9.68504}, {"navn": "Verdo Produktion A/S", "by": "Randers NØ", "tons": 238815, "lat": 56.51562, "lon": 10.17579}, {"navn": "Fjernvarme Fyn Produktion A/S", "by": "Odense C", "tons": 230973, "lat": 55.40783, "lon": 10.39689}, {"navn": "Ørsted Bioenergy & Thermal Power A/S", "by": "Herning", "tons": 217845, "lat": 56.11548, "lon": 8.96959}, {"navn": "Ørsted Bioenergy & Thermal Power A/S", "by": "Kalundborg", "tons": 215647, "lat": 55.67345, "lon": 11.16018}, {"navn": "Vestegnens Kraftvarmeselskab I/S", "by": "Køge", "tons": 125539, "lat": 55.45839, "lon": 12.10645}, {"navn": "Helsingør Kraftvarmeværk A/S", "by": "Helsingør", "tons": 112131, "lat": 56.02919, "lon": 12.53628}, {"navn": "Aabenraa Fjernvarme AMBA", "by": "Aabenraa", "tons": 83401, "lat": 54.96232, "lon": 9.45243}, {"navn": "Hillerød Kraftvarme Aps", "by": "Hillerød", "tons": 71579, "lat": 55.92151, "lon": 12.29982}, {"navn": "International N&H Denmark Aps", "by": "Grindsted", "tons": 70860, "lat": 55.76043, "lon": 8.91267}, {"navn": "Bornholms El-Produktion A/S", "by": "Rønne", "tons": 55623, "lat": 55.12138, "lon": 14.79184}, {"navn": "Skanderborg-Hørning Fjernvarme", "by": "Skanderborg", "tons": 53510, "lat": 56.03723, "lon": 9.88638}, {"navn": "Haderslev Fjernvarme", "by": "Haderslev", "tons": 47990, "lat": 55.19848, "lon": 9.57886}, {"navn": "Fjernvarme Horsens A/S", "by": "Horsens", "tons": 45110, "lat": 55.88082, "lon": 9.77492}, {"navn": "Brønderslev Varme A/S", "by": "Brønderslev", "tons": 43172, "lat": 57.27152, "lon": 9.92618}, {"navn": "Sønderborg Varme A/S", "by": "Sønderborg", "tons": 42468, "lat": 54.9524, "lon": 9.68613}, {"navn": "Grenå Varmeværk AMBA", "by": "Grenaa", "tons": 41420, "lat": 56.43273, "lon": 10.84015}, {"navn": "Hjørring Varmeforsyning AMBA", "by": "Hjørring", "tons": 34958, "lat": 57.45202, "lon": 9.96931}, {"navn": "Sonoco Skjern Aps", "by": "Skjern", "tons": 33740, "lat": 55.99089, "lon": 8.55141}, {"navn": "Halsnæs Varme A/S", "by": "Frederiksværk", "tons": 31736, "lat": 55.98299, "lon": 12.05325}, {"navn": "Maabjerg Energy Center - Bioheat&Power A/S", "by": "Holstebro", "tons": 31425, "lat": 56.31855, "lon": 8.56097}, {"navn": "Vejen Varmeværk AMBA", "by": "Vejen", "tons": 29260, "lat": 55.48844, "lon": 9.10044}, {"navn": "Assens Fjernvarme Produktion A/S", "by": "Assens", "tons": 29237, "lat": 55.29608, "lon": 9.9551}, {"navn": "Hobro Varmeværk AMBA", "by": "Hobro", "tons": 28564, "lat": 56.65228, "lon": 9.75776}, {"navn": "Sk Varme A/S", "by": "Slagelse", "tons": 23260, "lat": 55.40569, "lon": 11.36097}, {"navn": "Ebeltoft Fjernvarmeværk A.M.B.A", "by": "Ebeltoft", "tons": 22403, "lat": 56.24286, "lon": 10.68942}, {"navn": "Hammel Fjernvarme AMBA", "by": "Hammel", "tons": 21326, "lat": 56.26735, "lon": 9.87577}, {"navn": "Fjerritslev Fjernvarme", "by": "Fjerritslev", "tons": 21294, "lat": 57.08677, "lon": 9.2372}, {"navn": "Hadsund Fjernvarme AMBA", "by": "Hadsund", "tons": 21022, "lat": 56.75449, "lon": 10.16495}, {"navn": "Aabybro-Jetsmark Fjernvarme AMBA", "by": "Aabybro", "tons": 20842, "lat": 57.14998, "lon": 9.74151}, {"navn": "Kredsløb Halmenergi A/S", "by": "Aarhus N", "tons": 20397, "lat": 56.20541, "lon": 10.16979}, {"navn": "Hillerød Varme A/S", "by": "Hillerød", "tons": 20145, "lat": 55.93478, "lon": 12.27809}, {"navn": "Vordingborg Kraftvarme A/S", "by": "Vordingborg", "tons": 19300, "lat": 55.03804, "lon": 11.89737}, {"navn": "Ry Varmeværk AMBA", "by": "Ry", "tons": 17464, "lat": 56.09149, "lon": 9.7404}, {"navn": "Kjellerup Fjernvarme AMBA", "by": "Kjellerup", "tons": 17459, "lat": 56.28418, "lon": 9.40115}, {"navn": "Skive Fjernvarme A.M.B.A", "by": "Skive", "tons": 17210, "lat": 56.52397, "lon": 8.98686}, {"navn": "Lolland Varme A/S", "by": "Nakskov", "tons": 16622, "lat": 54.84405, "lon": 11.18004}, {"navn": "Galten Varmeværk AMBA", "by": "Galten", "tons": 16221, "lat": 56.16393, "lon": 9.92245}, {"navn": "Ribe Fjernvarme AMBA", "by": "Ribe", "tons": 16059, "lat": 55.31167, "lon": 8.78825}, {"navn": "Egedal Fjernvarme A/S", "by": "Stenløse", "tons": 15617, "lat": 55.78931, "lon": 12.2872}, {"navn": "Skørping Varmeværk", "by": "Skørping", "tons": 14902, "lat": 56.8433, "lon": 9.90674}, {"navn": "Ølgod Fjernvarmeselskab AMBA", "by": "Ølgod", "tons": 14779, "lat": 55.79745, "lon": 8.62667}, {"navn": "Billund Varmeværk AMBA", "by": "Billund", "tons": 14229, "lat": 55.73591, "lon": 9.10581}, {"navn": "Kibæk Varmeværk A.M.B.A           Administrationskontoret", "by": "Kibæk", "tons": 13724, "lat": 55.99116, "lon": 8.88172}, {"navn": "Give Energianlæg Aps", "by": "Give", "tons": 13582, "lat": 55.85053, "lon": 9.23907}, {"navn": "Sønderborg Varme A/S", "by": "Sønderborg", "tons": 13467, "lat": 54.93914, "lon": 9.70732}, {"navn": "Hinnerup Fjernvarme", "by": "Hinnerup", "tons": 13175, "lat": 56.26373, "lon": 10.04593}, {"navn": "Sorø Fjernvarme A/S", "by": "Sorø", "tons": 13046, "lat": 55.49009, "lon": 11.47269}, {"navn": "Lemvig Varmeværk AMBA", "by": "Lemvig", "tons": 12871, "lat": 56.52772, "lon": 8.24058}, {"navn": "Hanstholm Varmeværk AMBA", "by": "Hanstholm", "tons": 12711, "lat": 57.09322, "lon": 8.66547}, {"navn": "I/S Norfors", "by": "Hørsholm", "tons": 12679, "lat": 55.88481, "lon": 12.46519}, {"navn": "Lemvig Varmeværk AMBA", "by": "Lemvig", "tons": 12391, "lat": 56.54098, "lon": 8.21851}, {"navn": "Gilleleje Fjernvarme AMBA", "by": "Gilleleje", "tons": 12267, "lat": 56.09451, "lon": 12.34068}, {"navn": "Bornholms Varme A/S", "by": "Hasle", "tons": 11880, "lat": 55.20242, "lon": 14.73965}, {"navn": "Glamsbjerg-Haarby Varmeværk AMBA", "by": "Glamsbjerg", "tons": 11676, "lat": 55.28219, "lon": 10.085}, {"navn": "Faxe Fjernvarmeselskab AMBA", "by": "Fakse", "tons": 11312, "lat": 55.26885, "lon": 12.16371}, {"navn": "Hvalsø Savværk A/S", "by": "Hvalsø", "tons": 11162, "lat": 55.58754, "lon": 11.86887}, {"navn": "Højslev Nr Søby Fjernvarme", "by": "Højslev", "tons": 10781, "lat": 56.57758, "lon": 9.17236}, {"navn": "Farsø Varmeværk AMBA", "by": "Farsø", "tons": 10663, "lat": 56.77997, "lon": 9.29717}, {"navn": "Thyborøn Fjernvarme AMBA", "by": "Thyborøn", "tons": 10415, "lat": 56.69188, "lon": 8.21524}, {"navn": "Midtfyns Fjernvarme A.M.B.A", "by": "Ringe", "tons": 10366, "lat": 55.22534, "lon": 10.44131}, {"navn": "Harboøre Varmeværk AMBA", "by": "Harboøre", "tons": 10245, "lat": 56.62135, "lon": 8.1753}, {"navn": "Skjern Fjernvarme", "by": "Skjern", "tons": 10001, "lat": 56.00415, "lon": 8.52965}, {"navn": "Lem Varmeværk", "by": "Lem St", "tons": 9879, "lat": 56.04619, "lon": 8.40453}, {"navn": "Midtlangeland Fjernvarme A.M.B.A", "by": "Rudkøbing", "tons": 9873, "lat": 54.89755, "lon": 10.75115}, {"navn": "Sindal Varmeforsyning AMBA", "by": "Sindal", "tons": 9793, "lat": 57.46602, "lon": 10.2564}, {"navn": "Løkken Varmeværk", "by": "Løkken", "tons": 9708, "lat": 57.368, "lon": 9.76495}, {"navn": "Middelfart Fjernvarme AMBA", "by": "Nørre Aaby", "tons": 9646, "lat": 55.44754, "lon": 9.84756}, {"navn": "Ulfborg Fjernvarme", "by": "Ulfborg", "tons": 9494, "lat": 56.26617, "lon": 8.28741}, {"navn": "Forsyning Helsingør Varme A/S", "by": "Helsingør", "tons": 9197, "lat": 56.04245, "lon": 12.5145}, {"navn": "Rask Mølle Uldum Forsyning A.M.B.A", "by": "Uldum", "tons": 9117, "lat": 55.83961, "lon": 9.59119}, {"navn": "Hurup Fjernvarme AMBA", "by": "Hurup Thy", "tons": 8665, "lat": 56.71505, "lon": 8.43853}, {"navn": "Græsted Fjernvarme AMBA", "by": "Græsted", "tons": 8417, "lat": 56.05393, "lon": 12.30543}, {"navn": "Assens Fjernvarme AMBA", "by": "Mariager", "tons": 8057, "lat": 56.62878, "lon": 9.99363}, {"navn": "Maribo Varmeværk AMBA", "by": "Maribo", "tons": 8001, "lat": 54.76794, "lon": 11.47597}, {"navn": "Hovedgård Fjernvarme AMBA", "by": "Hovedgård", "tons": 7917, "lat": 55.95439, "lon": 9.96524}, {"navn": "I/S Refa", "by": "Nykøbing F", "tons": 7878, "lat": 54.78784, "lon": 11.9354}, {"navn": "Fuglebjerg Fjernvarmeværk", "by": "Fuglebjerg", "tons": 7858, "lat": 55.3204, "lon": 11.55364}, {"navn": "Sdr. Omme Varmeværk AMBA", "by": "Sønder Omme", "tons": 7671, "lat": 55.84709, "lon": 8.89903}, {"navn": "Hjordkær Fjernvarmeværk AMBA", "by": "Rødekro", "tons": 7622, "lat": 55.08625, "lon": 9.29944}, {"navn": "Brovst Fjernvarme Andelsselskab", "by": "Brovst", "tons": 7565, "lat": 57.11526, "lon": 9.52008}, {"navn": "Haderslev Fjernvarme", "by": "Haderslev", "tons": 7180, "lat": 55.21174, "lon": 9.55754}, {"navn": "Andelsselskabet Oksbøl Varmeværk", "by": "Oksbøl", "tons": 7167, "lat": 55.64492, "lon": 8.22603}, {"navn": "Bornholms Varme A/S", "by": "Aakirkeby", "tons": 7116, "lat": 55.06817, "lon": 14.92605}, {"navn": "Allingåbro Varmeværk AMBA", "by": "Allingåbro", "tons": 6941, "lat": 56.48303, "lon": 10.50668}, {"navn": "Østbirk Varmeværk AMBA", "by": "Østbirk", "tons": 6920, "lat": 55.97346, "lon": 9.7509}, {"navn": "Tarm Varmeværk AMBA", "by": "Tarm", "tons": 6778, "lat": 55.88194, "lon": 8.58792}, {"navn": "Skærbæk Fjernvarme AMBA", "by": "Skærbæk", "tons": 6731, "lat": 55.17073, "lon": 8.79519}, {"navn": "Balling-Rødding Varmeværk AMBA", "by": "Spøttrup", "tons": 6690, "lat": 56.61706, "lon": 8.84056}, {"navn": "Hals Fjernvarme AMBA", "by": "Hals", "tons": 6385, "lat": 57.04925, "lon": 10.29713}, {"navn": "Refa, Stubbekøbing Fjernvarme A/S", "by": "Stubbekøbing", "tons": 6347, "lat": 54.86842, "lon": 12.03367}, {"navn": "Roslev Fjernvarmeselskab AMBA", "by": "Roslev", "tons": 6035, "lat": 56.72355, "lon": 9.00915}, {"navn": "Brande Fjernvarme AMBA", "by": "Brande", "tons": 6031, "lat": 55.93067, "lon": 9.08311}, {"navn": "Høng Varmeværk", "by": "Høng", "tons": 5901, "lat": 55.50908, "lon": 11.30339}, {"navn": "Gelsted Fjernvarme A.M.B.A", "by": "Gelsted", "tons": 5867, "lat": 55.40735, "lon": 9.97256}, {"navn": "Vestforsyning Varme A/S", "by": "Holstebro", "tons": 5810, "lat": 56.33181, "lon": 8.53902}, {"navn": "Hurup Fjernvarme AMBA", "by": "Hurup Thy", "tons": 5777, "lat": 56.72831, "lon": 8.41635}, {"navn": "Marstal Fjernvarme AMBA", "by": "Marstal", "tons": 5764, "lat": 54.85827, "lon": 10.49312}, {"navn": "Vemb Varmeværk", "by": "Vemb", "tons": 5685, "lat": 56.35578, "lon": 8.39895}, {"navn": "Bogense Forsyningsselskab", "by": "Bogense", "tons": 5670, "lat": 55.553, "lon": 10.1368}, {"navn": "Svebølle-Viskinge Fjernvarmeselskab AMBA V/Svend Myller", "by": "Svebølle", "tons": 5647, "lat": 55.64715, "lon": 11.29797}, {"navn": "Gørding Varmeværk AMBA", "by": "Gørding", "tons": 5490, "lat": 55.47283, "lon": 8.81189}, {"navn": "Vivild Varmeværk AMBA", "by": "Allingåbro", "tons": 5456, "lat": 56.46977, "lon": 10.52872}, {"navn": "Ansager Varmeværk", "by": "Ansager", "tons": 5111, "lat": 55.72234, "lon": 8.74342}];
+const map = L.map('map',{scrollWheelZoom:true}).setView([56.1,11.3],7);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+  attribution:'&copy; OpenStreetMap, &copy; CARTO', maxZoom:19, subdomains:'abcd'
+}).addTo(map);
+
+function tier(t){
+  if(t>50000) return {c:'#7a1f1f', name:'Over 50.000 t', rmin:14};
+  if(t>10000) return {c:'#C8882A', name:'10.000 - 50.000 t', rmin:9};
+  return {c:'#5C6B2A', name:'5.000 - 10.000 t', rmin:6};
+}
+function radius(t){
+  // sqrt scale so area ~ tonnage, clamped
+  const r = Math.sqrt(t)/55;
+  return Math.max(5, Math.min(34, r));
+}
+const fmt = n => n.toLocaleString('da-DK');
+
+PLANTS.forEach(p=>{
+  const ti = tier(p.tons);
+  L.circleMarker([p.lat,p.lon],{
+    radius: radius(p.tons), color:'#333', weight:1, opacity:.7,
+    fillColor: ti.c, fillOpacity:.78
+  }).addTo(map)
+   .bindPopup('<b>'+p.navn+'</b><br>'+p.by+'<br>Flisforbrug 2024: <b>'+fmt(p.tons)+' tons</b>')
+   .bindTooltip(p.navn+' — '+fmt(p.tons)+' t');
+});
+
+const legend = L.control({position:'bottomright'});
+legend.onAdd = function(){
+  const d = L.DomUtil.create('div','legend');
+  d.innerHTML = '<h4>Flisforbrug 2024 (tons)</h4>'+
+    '<div class="row"><span class="dot" style="width:26px;height:26px;background:#7a1f1f"></span> Over 50.000 t (13)</div>'+
+    '<div class="row"><span class="dot" style="width:18px;height:18px;background:#C8882A"></span> 10.000 &ndash; 50.000 t (51)</div>'+
+    '<div class="row"><span class="dot" style="width:12px;height:12px;background:#5C6B2A"></span> 5.000 &ndash; 10.000 t (41)</div>'+
+    '<div class="src">Cirkelstoerrelse skalerer med forbrug.</div>';
+  return d;
+};
+legend.addTo(map);
+</script>
+</body>
+</html>
